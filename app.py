@@ -60,9 +60,8 @@ try:
                     "Cash And Cash Equivalents"]).iloc[0]
     shares = info["sharesOutstanding"]
     price = info.get("currentPrice") or info.get("regularMarketPrice")
-except Exception:
-    st.error(f"Could not load usable financial data for {ticker}. "
-             "Try another ticker (banks and some small caps often fail).")
+except Exception as e:
+    st.error(f"Could not load data for {ticker}: {type(e).__name__}: {e}")
     st.stop()
 
 ocf = row(cf, ["Operating Cash Flow"])
