@@ -44,7 +44,21 @@ if wacc <= terminal_growth + 0.005:
 @st.cache_data(ttl=3600)
 def load(t):
     s = yf.Ticker(t)
-    return s.info, s.cashflow, s.balance_sheet
+    try:
+        info = s.info or {}
+    except Exception:
+        info = {}
+    fast = {}
+    for k, name in [("shares", "shares"), ("price", "last_price"), ("currency", "currency")]:
+        try:
+            fast[k] = s.fast_info[name]
+        except Exception:
+            pass
+    cf = s.cashflow
+    bs = s.balance_sheet
+    if cf is None or cf.empty or bs is None or bs.empty:
+        raise ValueError("no financial statements returned")
+    return info, fast, cf, bs
 
 def row(df, names):
     for n in names:
@@ -53,13 +67,21 @@ def row(df, names):
     return None
 
 try:
-    info, cf, bs = load(ticker)
+    info, fast, cf, bs = load(ticker)
     fcf = row(cf, ["Free Cash Flow"]).dropna().sort_index()
     debt = row(bs, ["Total Debt"]).iloc[0]
     cash = row(bs, ["Cash Cash Equivalents And Short Term Investments",
                     "Cash And Cash Equivalents"]).iloc[0]
-    shares = info["sharesOutstanding"]
-    price = info.get("currentPrice") or info.get("regularMarketPrice")
+
+    shares = info.get("sharesOutstanding") or fast.get("shares")
+    if not shares:
+        r = row(bs, ["Ordinary Shares Number", "Share Issued"])
+        shares = r.iloc[0] if r is not None else None
+    if not shares:
+        raise ValueError("shares outstanding not available")
+
+    price = (info.get("currentPrice") or info.get("regularMarketPrice")
+             or fast.get("price"))
 except Exception as e:
     st.error(f"Could not load data for {ticker}: {type(e).__name__}: {e}")
     st.stop()
@@ -71,9 +93,9 @@ norm = None
 if ocf is not None and capex is not None and wc is not None:
     norm = (ocf - wc + capex).dropna().sort_index()
 
-currency = info.get("currency")
+currency = info.get("currency") or fast.get("currency")
 fin_currency = info.get("financialCurrency")
-if currency != fin_currency:
+if currency and fin_currency and currency != fin_currency:
     st.warning(f"Price is in {currency} but financials are in {fin_currency}. "
                "The value per share is NOT comparable to the price without conversion.")
 
