@@ -159,6 +159,5 @@ It strips out working capital swings that can distort a single year.
 - Terminal value is usually 70-80% of enterprise value, so results are very sensitive to WACC and terminal growth.
 - The base cash flow choice can change the answer drastically. Check the annual report for one-off items.
 - Not suitable for banks and insurers, and a poor fit for regulated utilities.
-- Data comes from Yahoo Finance and may contain errors. Verify before relying on it.
-- Educational use only, not investment advice.
+- Data comes from Yahoo Finance and may contain errors.
 """)
